@@ -13,6 +13,9 @@ CORE_URL = "https://github.com/scuba-sc/sco-core.git"
 VENDOR = Path(__file__).resolve().parents[1] / "third_party" / "sco-sdk"
 PIN = VENDOR / "SCO_SDK_PIN"
 HEADERS = ("sc_ipc.h", "sc_titanlink.h")
+SPDX_LINE = re.compile(
+    rb"(?m)^[ \t]*(?://|/\*|\*)[ \t]*SPDX-License-Identifier:[ \t]*([^\r\n]*)"
+)
 
 
 def git(repo, *args):
@@ -23,8 +26,9 @@ def committed_headers(repo, rev):
     commit = git(repo, "rev-parse", "--verify", "--end-of-options", rev + "^{commit}").decode().strip()
     headers = {name: git(repo, "show", f"{commit}:include/{name}") for name in HEADERS}
     for name, data in headers.items():
-        if b"SPDX-License-Identifier: MIT" not in data:
-            raise ValueError(f"include/{name} at {commit} does not declare MIT")
+        expressions = [line.strip().removesuffix(b"*/").rstrip() for line in SPDX_LINE.findall(data)]
+        if expressions != [b"MIT"]:
+            raise ValueError(f"include/{name} at {commit} must declare exactly MIT")
     return commit, headers
 
 
