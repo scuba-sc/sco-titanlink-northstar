@@ -97,11 +97,13 @@ SDK, vendored byte for byte in `third_party/sco-sdk/`:
 - `sc_titanlink.h`: the TitanLink layout, `TL_LAYOUT_ID` `0x314B4C54` ("TLK1"),
   `TL_LAYOUT_VERSION` 1.
 
-`third_party/sco-sdk/SCO_SDK_PIN` names the sco-core commit (or SDK tag) they come from. Four
-checks keep both sides on the same wire:
+`third_party/sco-sdk/SCO_SDK_PIN` records the exact sco-core source commit for provenance. It
+is not an SDK release requirement or a gate on which revision sc-offline can use. Four checks
+guard the wire:
 
-- **CI** downloads both headers from sco-core at the pin (`tools/check-sdk.sh`) and fails if
-  either differs by a byte.
+- **CI** runs `bash tools/check-sdk.sh` (Git and Python 3 required), which fetches the recorded
+  Core commit and compares both Git blobs byte for byte. With `SCO_CORE_DIR` set it reads the
+  same commit from that local Core repository instead, never from its working tree.
 - **The build** fails if the vendored headers carry another wire version, layout id, layout
   version, offset or size than `src/link.cpp` was written for (`static_assert`s).
 - **Golden tests** in `tests/wire_golden.cpp` compare literal little-endian bytes for the channel
@@ -114,9 +116,19 @@ checks keep both sides on the same wire:
   then logs, once, `REFUSING to attach: sc-offline's channel speaks ...; this plugin was built for
   ...`, and doesn't attach. Update whichever side is behind.
 
-To move to a newer SDK: copy `include/sc_ipc.h` and `include/sc_titanlink.h` from that sco-core
-version into `third_party/sco-sdk/`, put its commit or tag in `SCO_SDK_PIN`, and adjust
-`src/link.cpp` if the build's `static_assert`s say the layout changed.
+To refresh the two MIT headers from Core main, run:
+
+```sh
+python tools/update_sdk_headers.py --dry-run
+python tools/update_sdk_headers.py
+```
+
+The updater fetches Core main into a temporary Git repository by default. Use `--rev` to
+select a commit or branch, or `--core-dir <path>` (also `SCO_CORE_DIR`) to read from an existing
+Core checkout. With a local checkout, the default revision is its `HEAD`; uncommitted edits are
+not copied. The updater writes only the two MIT headers and their source pin. No submodule,
+release kit, or Core build is needed. Review any wire changes with the sc-offline owner and run
+both wire checks before moving the pin.
 
 **Hostile peer.** Everything sc-offline writes is checked before the game sees it: flags and
 buttons are masked to the known bits, every coordinate must be finite and within +-1,000,000

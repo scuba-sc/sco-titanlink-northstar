@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "docs/legal/provenance.json",
+      "origin": "Original to sco-titanlink-northstar",
+      "license": "MIT"
+    },
+    {
+      "path": "tools/update_sdk_headers.py",
+      "origin": "Original to sco-titanlink-northstar",
+      "license": "MIT"
+    }
+  ]
+}
