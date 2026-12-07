@@ -10,13 +10,25 @@ permissions:
 
 jobs:
   sdk-pin:
-    name: SDK headers match the pin
+    name: SDK headers match their source commit
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare third_party/sco-sdk with sco-core at SCO_SDK_PIN
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Test SDK updater license rejection
+        run: python -m unittest discover -s tests -p test_update_sdk_headers.py
+      - name: Compare vendored headers with the pinned Core Git objects
         shell: bash
         run: bash tools/check-sdk.sh
+
+  wire-golden:
+    name: Portable wire golden bytes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: CXX=g++ bash tools/test-wire-golden.sh
 
   build:
     name: Build (MSVC x64) and package
