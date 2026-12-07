@@ -88,18 +88,20 @@ picture (follow-ups), so it needs no cheat-protected setting at all.
 mouse), reload (R), melee (F), offhand0 (G), offhand1 (Q), offhand2 (C, in the Titan), ability
 (V, in the Titan), weaponCycle (Y), useAndReload (X), the same commands the fork used.
 
-## The wire and the SDK pin
+## Wire headers and source provenance
 
-The plugin opens the channel as the peer, with nothing but the two MIT headers from sco-core's
-SDK, vendored byte for byte in `third_party/sco-sdk/`:
+The plugin opens the channel as the peer, with nothing but the two MIT wire headers from
+sco-core source, vendored byte for byte in `third_party/sco-sdk/`:
 
 - `sc_ipc.h`: the sco.ipc wire (header, seqlock blocks, rings), wire version `SC_IPC_VERSION` 1;
 - `sc_titanlink.h`: the TitanLink layout, `TL_LAYOUT_ID` `0x314B4C54` ("TLK1"),
   `TL_LAYOUT_VERSION` 1.
 
-`third_party/sco-sdk/SCO_SDK_PIN` records the exact sco-core source commit for provenance. It
-is not an SDK release requirement or a gate on which revision sc-offline can use. Four checks
-guard the wire:
+`third_party/sco-sdk/SCO_SDK_PIN` records the exact source commit from Core's SDK 2.5.0
+development line (`2.5.0-dev.1`). CI verifies the copies against that commit; sc-offline need
+not use the same commit or match an SDK version. Core's `sdk-v2.5.0-rc.1` is a target, not
+a published tag. Neither the latest published SDK (`sdk-v2.4.0`) nor the pre-release
+`sdk-v2.4.1-rc.1` is a build input. Four checks guard the wire:
 
 - **CI** runs `bash tools/check-sdk.sh` (Git and Python 3 required), which fetches the recorded
   Core commit and compares both Git blobs byte for byte. With `SCO_CORE_DIR` set it reads the
@@ -126,9 +128,10 @@ python tools/update_sdk_headers.py
 The updater fetches Core main into a temporary Git repository by default. Use `--rev` to
 select a commit or branch, or `--core-dir <path>` (also `SCO_CORE_DIR`) to read from an existing
 Core checkout. With a local checkout, the default revision is its `HEAD`; uncommitted edits are
-not copied. The updater writes only the two MIT headers and their source pin. No submodule,
-release kit, or Core build is needed. Review any wire changes with the sc-offline owner and run
-both wire checks before moving the pin.
+not copied. The updater accepts only the exact `MIT` SPDX expression and writes only the two
+headers and their source record. No submodule, release kit, or Core build is needed. Review
+any wire changes with the sc-offline owner and run the source and wire checks before recording
+the new revision.
 
 **Hostile peer.** Everything sc-offline writes is checked before the game sees it: flags and
 buttons are masked to the known bits, every coordinate must be finite and within +-1,000,000
@@ -170,8 +173,8 @@ those still require Windows/owner acceptance. MSVC builds use real Win32 APIs, n
 No sco-core host code or headers beyond the two MIT wire headers are compiled by either test.
 
 `build\Release\TitanLink.dll` is the plugin; `mod\TitanLink` is the mod. CI (`.github/workflows/
-build.yml`, windows-latest) checks the SDK pin, builds, runs the self-test and golden test, and
-uploads both, laid out as above, as the `TitanLink-northstar` artifact.
+build.yml`, windows-latest) verifies the headers' source provenance, builds, runs the self-test
+and golden test, and uploads the plugin and mod as the `TitanLink-northstar` artifact.
 
 ## How it talks to Titanfall 2
 
